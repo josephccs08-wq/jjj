@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vercel GitHub Repo & ZIP Deployer</title>
+  <style>
+    * { box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    body {
+      margin: 0;
+      background: #0b0b0e;
+      color: #f3f3f7;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 18px 14px 48px 14px;
+    }
+    header {
+      border: 2px solid #ffffff;
+      background: #14141a;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    header h1 {
+      margin: 0 0 6px 0;
+      font-size: 17px;
+      letter-spacing: 0.4px;
+    }
+    header p {
+      margin: 0;
+      font-size: 12px;
+      color: #b7b7c6;
+    }
+    .card {
+      background: #14141a;
+      border: 1px solid #2e2e3c;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px 0;
+      font-size: 14px;
+      border-bottom: 1px solid #282836;
+      padding-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    label {
+      display: block;
+      font-size: 11px;
+      color: #b6b6c6;
+      margin-bottom: 4px;
+    }
+    input[type="text"],
+    input[type="password"],
+    input[type="file"],
+    textarea {
+      width: 100%;
+      padding: 9px 10px;
+      margin-bottom: 12px;
+      background: #07070a;
+      color: #38f29d;
+      border: 1px solid #3c3c4e;
+      font-size: 12px;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: #dcdce8;
+    }
+    .check-row input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+    }
+    button {
+      padding: 10px 14px;
+      background: #ffffff;
+      color: #000000;
+      border: none;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      margin-right: 8px;
+      margin-bottom: 8px;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    button.sec {
+      background: #22222d;
+      color: #ffffff;
+      border: 1px solid #4b4b5f;
+    }
+    button.mini {
+      padding: 4px 8px;
+      font-size: 11px;
+      margin: 0;
+    }
+    pre {
+      margin: 0;
+      background: #060608;
+      color: #38f29d;
+      padding: 12px;
+      border: 1px solid #252532;
+      font-size: 11px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>VERCEL GITHUB REPO & ZIP DEPLOYER</h1>
+      <p>Semua konfigurasi (Token, Owner/Org, Nama Repo, Branch, dan File ZIP) diisi langsung di halaman web tanpa .env.</p>
+    </header>
+
+    <div class="card">
+      <h2>
+        <span>1. Konfigurasi GitHub & Repositori</span>
+        <span>
+          <button type="button" class="sec mini" onclick="saveConfig()">Simpan Config</button>
+          <button type="button" class="sec mini" onclick="clearConfig()">Reset</button>
+        </span>
+      </h2>
+
+      <label for="ghToken">GitHub Personal Access Token (PAT dengan scope repo)</label>
+      <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
+
+      <label for="ghOwner">Owner / Username / Organization (Opsional, kosongkan untuk memakai akun token)</label>
+      <input type="text" id="ghOwner" placeholder="username-atau-org">
+
+      <label for="repoName">Nama Repositori GitHub</label>
+      <input type="text" id="repoName" placeholder="proyek-baru-saya">
+
+      <label for="repoDesc">Deskripsi Repositori (Opsional)</label>
+      <input type="text" id="repoDesc" placeholder="Repositori diunggah dari ZIP via Vercel">
+
+      <div class="check-row">
+        <input type="checkbox" id="isPrivate">
+        <label for="isPrivate" style="margin:0;">Buat sebagai repositori Private</label>
+      </div>
+
+      <button id="btnCreateRepo" class="sec" onclick="createRepository()">Buat Repositori Baru Saja</button>
+    </div>
+
+    <div class="card">
+      <h2>2. Pilih ZIP, Ekstrak & Upload ke GitHub</h2>
+
+      <label for="zipFile">Pilih File Arsip (.zip, maksimal ~3.2 MB di Vercel Free)</label>
+      <input type="file" id="zipFile" accept=".zip,application/zip,application/x-zip-compressed">
+
+      <label for="branchName">Target Branch</label>
+      <input type="text" id="branchName" value="main">
+
+      <label for="commitMsg">Pesan Commit</label>
+      <input type="text" id="commitMsg" value="Upload extracted files from ZIP">
+
+      <div class="check-row">
+        <input type="checkbox" id="createIfMissing" checked>
+        <label for="createIfMissing" style="margin:0;">Otomatis buat repositori jika belum ada</label>
+      </div>
+
+      <div class="check-row">
+        <input type="checkbox" id="stripRootFolder">
+        <label for="stripRootFolder" style="margin:0;">Hapus folder pembungkus terluar jika di dalam ZIP hanya ada 1 folder utama</label>
+      </div>
+
+      <button id="btnDeployZip" onclick="extractAndUploadZip()">Ekstrak ZIP & Upload ke GitHub</button>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>3. Log Proses & Hasil</span>
+        <button type="button" class="sec mini" onclick="copyOutput()">Salin Log</button>
+      </h2>
+      <pre id="output">Siap digunakan. Masukkan konfigurasi dan pilih file ZIP.</pre>
+    </div>
+  </div>
+
+  <script>
+    var savedFields = ['ghToken', 'ghOwner', 'repoName', 'repoDesc', 'branchName', 'commitMsg'];
+
+    window.addEventListener('DOMContentLoaded', function () {
+      savedFields.forEach(function (id) {
+        var val = localStorage.getItem('vercel_gh_' + id);
+        if (val !== null) {
+          document.getElementById(id).value = val;
+        }
+      });
+      var priv = localStorage.getItem('vercel_gh_isPrivate');
+      if (priv !== null) {
+        document.getElementById('isPrivate').checked = priv === 'true';
+      }
+    });
+
+    function saveConfig() {
+      savedFields.forEach(function (id) {
+        localStorage.setItem('vercel_gh_' + id, document.getElementById(id).value);
+      });
+      localStorage.setItem('vercel_gh_isPrivate', String(document.getElementById('isPrivate').checked));
+      writeLog('CONFIG SAVED', { message: 'Konfigurasi tersimpan di localStorage browser.' });
+    }
+
+    function clearConfig() {
+      savedFields.forEach(function (id) {
+        localStorage.removeItem('vercel_gh_' + id);
+        if (id === 'branchName') document.getElementById(id).value = 'main';
+        else if (id === 'commitMsg') document.getElementById(id).value = 'Upload extracted files from ZIP';
+        else document.getElementById(id).value = '';
+      });
+      localStorage.removeItem('vercel_gh_isPrivate');
+      document.getElementById('isPrivate').checked = false;
+      writeLog('CONFIG RESET', { message: 'Konfigurasi browser telah direset.' });
+    }
+
+    function copyOutput() {
+      var text = document.getElementById('output').textContent;
+      navigator.clipboard.writeText(text);
+    }
+
+    function writeLog(title, payload) {
+      var time = new Date().toLocaleTimeString();
+      document.getElementById('output').textContent = '[' + time + '] ' + title + '\n\n' + JSON.stringify(payload, null, 2);
+    }
+
+    function getBaseConfig() {
+      return {
+        token: document.getElementById('ghToken').value.trim(),
+        owner: document.getElementById('ghOwner').value.trim(),
+        repo_name: document.getElementById('repoName').value.trim(),
+        description: document.getElementById('repoDesc').value.trim(),
+        is_private: document.getElementById('isPrivate').checked
+      };
+    }
+
+    function fileToBase64(file) {
+      return new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var base64 = reader.result.split(',')[1];
+          resolve(base64);
+        };
+        reader.onerror = function (err) {
+          reject(err);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function createRepository() {
+      var cfg = getBaseConfig();
+      if (!cfg.token || !cfg.repo_name) {
+        return writeLog('ERROR', { message: 'GitHub Token dan Nama Repositori wajib diisi.' });
+      }
+      saveConfig();
+      var btn = document.getElementById('btnCreateRepo');
+      btn.disabled = true;
+      writeLog('LOADING', { message: 'Membuat repositori baru di GitHub...' });
+      try {
+        var res = await fetch('/api/repo/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(cfg)
+        });
+        var rawText = await res.text();
+        var data;
+        try { data = JSON.parse(rawText); } catch (e) { data = { raw: rawText }; }
+        writeLog('STATUS ' + res.status + ' (CREATE REPO)', data);
+      } catch (err) {
+        writeLog('ERROR', { message: err.message });
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function extractAndUploadZip() {
+      var cfg = getBaseConfig();
+      var fileInput = document.getElementById('zipFile');
+      var file = fileInput.files && fileInput.files[0];
+
+      if (!cfg.token || !cfg.repo_name) {
+        return writeLog('ERROR', { message: 'GitHub Token dan Nama Repositori wajib diisi.' });
+      }
+      if (!file) {
+        return writeLog('ERROR', { message: 'Silakan pilih file .zip terlebih dahulu.' });
+      }
+      if (file.size > 3.2 * 1024 * 1024) {
+        return writeLog('ERROR', {
+          message: 'Ukuran file ZIP melebihi batas aman payload Vercel (~3.2 MB).',
+          file_size_bytes: file.size
+        });
+      }
+
+      saveConfig();
+      var btn = document.getElementById('btnDeployZip');
+      btn.disabled = true;
+      writeLog('LOADING', { message: 'Mengonversi ZIP, mengekstrak file, dan mengirim ke GitHub...' });
+
+      try {
+        var zipBase64 = await fileToBase64(file);
+        var payload = {
+          token: cfg.token,
+          owner: cfg.owner,
+          repo_name: cfg.repo_name,
+          description: cfg.description,
+          is_private: cfg.is_private,
+          branch: document.getElementById('branchName').value.trim() || 'main',
+          commit_message: document.getElementById('commitMsg').value.trim() || 'Upload extracted files from ZIP',
+          create_if_missing: document.getElementById('createIfMissing').checked,
+          strip_root_folder: document.getElementById('stripRootFolder').checked,
+          zip_base64: zipBase64
+        };
+
+        var res = await fetch('/api/deploy-zip', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        var rawText = await res.text();
+        var data;
+        try { data = JSON.parse(rawText); } catch (e) { data = { raw: rawText }; }
+        writeLog('STATUS ' + res.status + ' (DEPLOY ZIP)', data);
+      } catch (err) {
+        writeLog('ERROR', { message: err.message });
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

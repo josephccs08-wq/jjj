@@ -1,0 +1,8 @@
+{
+  "name": "vercel-github-zip-deployer",
+  "version": "1.0.0",
+  "description": "Web app untuk Vercel: membuat repositori GitHub baru, mengunggah file ZIP, mengekstrak isinya, dan mengunggah seluruh file ke GitHub dengan konfigurasi langsung di halaman web.",
+  "dependencies": {
+    "adm-zip": "^0.5.16"
+  }
+}
